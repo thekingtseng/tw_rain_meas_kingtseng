@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>朕的雨量數據分析雲端系統 — THE KING TSENG AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Josefin+Sans:wght@100;300;400;600&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --gold:#D4AF37;--gold-light:#E8CC6A;--gold-pale:#F5E4A0;
+  --gold-dim:rgba(212,175,55,0.12);--gold-glow:rgba(212,175,55,0.32);--gold-border:rgba(212,175,55,0.28);
+  --navy:#0A192F;--navy-mid:#0C1F3A;--navy-card:#0F2445;--navy-deep:#060F1E;
+  --text:#E0D8C8;--text-dim:rgba(224,216,200,0.52);--white:#F0EAD6;--white-faint:rgba(240,234,214,0.08);
+  --green:#00D97E;--red:#FF4C4C;--orange:#FFA040;--blue:#4DA6FF;--cyan:#4DD0E1;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--navy-deep);color:var(--text);font-family:'Josefin Sans','Noto Serif TC',sans-serif;font-weight:300;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");opacity:0.4;}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(212,175,55,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(212,175,55,0.04) 1px,transparent 1px);background-size:56px 56px;}
+#scrollLine{position:fixed;top:0;left:0;height:2px;width:0%;background:linear-gradient(to right,var(--gold),var(--gold-light));z-index:9999;transition:width 0.1s linear;}
+
+/* HEADER */
+header{position:fixed;top:0;left:0;right:0;z-index:500;display:flex;justify-content:space-between;align-items:center;padding:18px 56px;background:linear-gradient(to bottom,rgba(6,15,30,0.97) 80%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid rgba(212,175,55,0.07);}
+.logo{display:flex;flex-direction:column;}
+.logo-main{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:var(--gold);letter-spacing:0.22em;text-transform:uppercase;}
+.logo-sub{font-size:11.5px;letter-spacing:0.4em;text-transform:uppercase;color:var(--text-dim);margin-top:3px;font-weight:100;}
+nav{display:flex;gap:26px;align-items:center;}
+nav a{font-size:12px;letter-spacing:0.22em;text-transform:uppercase;color:var(--text-dim);text-decoration:none;transition:color 0.3s;white-space:nowrap;}
+nav a:hover{color:var(--gold);}
+.nav-cta{border:1px solid var(--gold-border);color:var(--gold)!important;padding:8px 16px;transition:all 0.3s!important;}
+.nav-cta:hover{background:var(--gold-dim)!important;}
+
+/* HERO */
+.hero{position:relative;z-index:1;min-height:96vh;display:flex;flex-direction:column;justify-content:center;padding:0 60px;overflow:hidden;}
+.hero-orb{position:absolute;width:640px;height:640px;border-radius:50%;background:radial-gradient(circle,rgba(212,175,55,0.07) 0%,transparent 68%);right:4%;top:50%;transform:translateY(-50%);animation:orbPulse 7s ease-in-out infinite;}
+.hero-orb-2{position:absolute;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(77,166,255,0.05) 0%,transparent 70%);left:14%;bottom:10%;animation:orbPulse 9s ease-in-out infinite 2s;}
+@keyframes orbPulse{0%,100%{opacity:0.7;transform:translateY(-50%) scale(1);}50%{opacity:1;transform:translateY(-50%) scale(1.1);}}
+.hero-eyebrow{font-size:12.5px;letter-spacing:0.5em;text-transform:uppercase;color:var(--gold);margin-bottom:22px;font-weight:400;animation:fadeUp 1s ease 0.2s both;}
+.hero-eyebrow::before{content:'';display:inline-block;width:36px;height:1px;background:var(--gold);vertical-align:middle;margin-right:14px;}
+.hero-title{font-family:'Cormorant Garamond',serif;font-size:clamp(44px,7vw,86px);font-weight:300;line-height:1.05;max-width:760px;animation:fadeUp 1s ease 0.4s both;}
+.hero-title em{font-style:italic;color:var(--gold);font-weight:300;}
+.hero-title .cjk{font-family:'Noto Serif TC',serif;font-weight:700;}
+.hero-subtitle{margin-top:26px;font-size:14.5px;letter-spacing:0.1em;color:var(--text-dim);max-width:500px;line-height:2;animation:fadeUp 1s ease 0.6s both;}
+.hero-stats{display:flex;gap:48px;margin-top:54px;animation:fadeUp 1s ease 0.8s both;flex-wrap:wrap;}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:38px;font-weight:600;color:var(--gold);line-height:1;}
+.stat-label{font-size:12px;letter-spacing:0.26em;color:var(--text-dim);text-transform:uppercase;margin-top:6px;}
+.stat-divider{width:1px;height:48px;background:linear-gradient(to bottom,transparent,var(--gold),transparent);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:translateY(0);}}
+
+/* SECTIONS */
+section{position:relative;z-index:1;padding:88px 60px;}
+.section-label{font-size:12.5px;letter-spacing:0.5em;text-transform:uppercase;color:var(--gold);margin-bottom:14px;font-weight:400;}
+.section-label::before{content:'// ';opacity:0.45;}
+.section-title{font-family:'Cormorant Garamond',serif;font-size:clamp(30px,4vw,52px);font-weight:300;line-height:1.1;margin-bottom:46px;}
+.section-title em{font-style:italic;color:var(--gold);}
+.gold-rule{position:relative;z-index:1;width:calc(100% - 120px);margin:0 60px;height:1px;background:linear-gradient(to right,transparent,var(--gold) 20%,var(--gold) 80%,transparent);opacity:0.2;}
+.reveal{opacity:0;transform:translateY(36px);transition:opacity 0.85s ease,transform 0.85s ease;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+/* ENGINE / STATUS */
+.engine-section{background:linear-gradient(160deg,var(--navy-mid) 0%,var(--navy) 100%);}
+.engine-box{background:var(--navy-card);border:1px solid var(--gold-border);padding:40px;position:relative;overflow:hidden;}
+.engine-box::before,.engine-box::after{content:'';position:absolute;width:22px;height:22px;border-color:var(--gold);border-style:solid;}
+.engine-box::before{top:-1px;left:-1px;border-width:1px 0 0 1px;}
+.engine-box::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0;}
+.engine-top-row{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:18px;margin-bottom:26px;}
+.engine-badge{display:inline-block;font-size:11px;letter-spacing:0.42em;text-transform:uppercase;background:var(--gold);color:var(--navy);padding:4px 14px;font-weight:600;margin-bottom:14px;}
+.engine-title{font-family:'Cormorant Garamond',serif;font-size:clamp(20px,3.5vw,32px);font-weight:700;color:var(--gold);letter-spacing:0.02em;}
+.engine-desc{font-size:14px;letter-spacing:0.06em;color:var(--text-dim);margin-top:8px;font-style:italic;line-height:1.8;max-width:560px;}
+.mode-badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--gold-border);padding:8px 16px;font-size:11px;letter-spacing:0.28em;text-transform:uppercase;white-space:nowrap;}
+.mode-badge .dot{width:7px;height:7px;border-radius:50%;}
+.mode-badge.live .dot{background:var(--green);box-shadow:0 0 7px rgba(0,217,126,0.7);}
+.mode-badge.sim .dot{background:var(--gold);box-shadow:0 0 7px rgba(212,175,55,0.7);animation:pulseLive 1.4s ease-in-out infinite;}
+.mode-badge.live{color:var(--green);border-color:rgba(0,217,126,0.35);}
+.mode-badge.sim{color:var(--gold);}
+.live-status-bar{display:flex;justify-content:space-between;align-items:center;background:rgba(212,175,55,0.04);border:1px solid rgba(212,175,55,0.18);padding:14px 20px;margin-top:6px;margin-bottom:22px;flex-wrap:wrap;gap:14px;}
+.live-status-left{display:flex;align-items:center;gap:12px;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-dim);}
+.live-pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex-shrink:0;animation:pulseLive 1.4s ease-in-out infinite;box-shadow:0 0 8px rgba(212,175,55,0.6);}
+@keyframes pulseLive{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.3;transform:scale(0.7);}}
+.live-status-right{display:flex;align-items:center;gap:18px;}
+.countdown-wrap{display:flex;align-items:center;gap:10px;}
+.countdown-ring{position:relative;width:36px;height:36px;flex-shrink:0;}
+.countdown-svg{width:36px;height:36px;transform:rotate(-90deg);}
+.countdown-bg{fill:none;stroke:rgba(212,175,55,0.15);stroke-width:2.5;}
+.countdown-fg{fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:94.25;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear;}
+.countdown-num{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Cormorant Garamond',serif;font-size:13px;font-weight:600;color:var(--gold);}
+.countdown-label{font-size:9px;letter-spacing:0.26em;text-transform:uppercase;color:var(--text-dim);}
+.btn-pause-live{background:transparent;border:1px solid var(--gold-border);color:var(--gold);font-family:'Josefin Sans',sans-serif;font-size:9.5px;letter-spacing:0.26em;text-transform:uppercase;padding:8px 16px;cursor:pointer;transition:all 0.25s;}
+.btn-pause-live:hover{background:var(--gold-dim);}
+.btn-pause-live.paused{border-color:var(--text-dim);color:var(--text-dim);}
+.engine-foot-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12px;letter-spacing:0.06em;color:var(--text-dim);}
+.engine-foot-row b{color:var(--gold);font-weight:400;}
+
+/* SOURCE LINKS */
+.source-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px;}
+.source-item{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border:1px solid var(--gold-border);background:rgba(212,175,55,0.03);text-decoration:none;transition:all 0.3s;}
+.source-item:hover{border-color:var(--gold);background:var(--gold-dim);}
+.source-name{font-size:12.5px;letter-spacing:0.1em;color:var(--gold);}
+.source-org{font-size:11px;letter-spacing:0.1em;color:var(--text-dim);}
+
+/* DASHBOARD */
+.dash-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.dash-stat{background:var(--navy-card);border:1px solid var(--gold-border);padding:24px 18px;text-align:center;position:relative;overflow:hidden;}
+.dash-stat::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(to right,transparent,var(--gold),transparent);opacity:0.45;}
+.dash-stat-lbl{font-size:11.5px;letter-spacing:0.22em;text-transform:uppercase;color:var(--text-dim);margin-bottom:10px;}
+.dash-stat-val{font-family:'Cormorant Garamond',serif;font-size:42px;font-weight:700;color:var(--gold);line-height:1;text-shadow:0 0 32px rgba(212,175,55,0.3);}
+.dash-stat-unit{font-size:12px;color:var(--text-dim);margin-top:6px;letter-spacing:0.08em;}
+.dash-stat-sub{font-size:11px;color:var(--text-dim);margin-top:4px;letter-spacing:0.05em;}
+.dash-stat.alert .dash-stat-val{color:var(--orange);}
+
+/* TAIWAN MAP */
+.map-section{background:var(--navy-mid);}
+.map-live-desc{font-size:13px;line-height:1.9;color:var(--text-dim);max-width:680px;margin-bottom:30px;letter-spacing:0.04em;}
+.map-layout{display:grid;grid-template-columns:340px 1fr;gap:40px;align-items:start;}
+.tw-map-svg{width:100%;height:auto;display:block;background:radial-gradient(ellipse at center,rgba(212,175,55,0.03) 0%,transparent 70%);border:1px solid rgba(212,175,55,0.1);}
+.tropic-line{stroke:rgba(77,166,255,0.4);stroke-width:1;stroke-dasharray:4,4;}
+.tropic-label{font-family:'Josefin Sans',sans-serif;font-size:7px;letter-spacing:0.08em;fill:rgba(77,166,255,0.65);}
+.county-node{cursor:pointer;}
+.county-node-dot{stroke:rgba(10,25,47,0.9);stroke-width:1.3;transition:r 0.35s,fill 0.35s;}
+.county-node-ring{fill:none;stroke-width:1;opacity:0;}
+.county-node-ring.ripple{animation:rainRipple 1.8s ease-out infinite;}
+@keyframes rainRipple{0%{r:5;opacity:0.75;stroke-width:2;}100%{r:20;opacity:0;stroke-width:0.2;}}
+.county-node-label{font-family:'Josefin Sans',sans-serif;font-size:7.5px;letter-spacing:0.06em;fill:rgba(224,216,200,0.78);}
+.county-node:hover .county-node-dot{stroke:var(--gold-light);}
+.legend-rain{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap;font-size:10.5px;letter-spacing:0.06em;color:var(--text-dim);}
+.legend-rain span{display:inline-flex;align-items:center;gap:6px;}
+.legend-rain i{width:8px;height:8px;border-radius:50%;display:inline-block;}
+
+/* County cards */
+.county-cards-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;}
+.county-card{background:var(--navy-card);border:1px solid var(--gold-border);padding:14px 14px 12px;position:relative;transition:border-color 0.3s,transform 0.3s;border-left:3px solid var(--gold-border);cursor:pointer;}
+.county-card:hover{border-color:var(--gold);transform:translateY(-2px);}
+.county-card.lv-heavy{border-left-color:var(--orange);}
+.county-card.lv-torrential{border-left-color:var(--red);}
+.county-card-name{font-size:13px;letter-spacing:0.04em;color:var(--white);font-weight:400;margin-bottom:1px;}
+.county-card-region{font-size:9px;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-dim);margin-bottom:10px;}
+.county-card-rain{font-family:'Cormorant Garamond',serif;font-size:25px;font-weight:700;color:var(--gold);line-height:1;}
+.county-card-rain span{font-size:11px;color:var(--text-dim);font-family:'Josefin Sans',sans-serif;margin-left:3px;}
+.county-card-meta{display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding-top:9px;border-top:1px solid rgba(212,175,55,0.1);}
+.county-card-level{font-size:9px;letter-spacing:0.08em;text-transform:uppercase;padding:2px 7px;border:1px solid;}
+.county-card-level.lv-none{color:var(--text-dim);border-color:rgba(212,175,55,0.18);}
+.county-card-level.lv-heavy{color:var(--orange);border-color:rgba(255,160,64,0.4);}
+.county-card-level.lv-torrential{color:var(--red);border-color:rgba(255,76,76,0.4);}
+.county-card-trend{font-size:9px;letter-spacing:0.06em;}
+.county-card-trend.up{color:var(--red);}
+.county-card-trend.down{color:var(--green);}
+.county-card-trend.flat{color:var(--text-dim);}
+
+/* INTEL GRID (rank + feed) */
+.intel-section{background:linear-gradient(135deg,var(--navy-mid) 0%,var(--navy) 100%);}
+.intel-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start;}
+.d-card{background:var(--navy-card);border:1px solid var(--gold-border);padding:24px;margin-bottom:16px;position:relative;}
+.d-card::before,.d-card::after{content:'';position:absolute;width:13px;height:13px;border-color:var(--gold);border-style:solid;opacity:0.35;}
+.d-card::before{top:-1px;left:-1px;border-width:1px 0 0 1px;}
+.d-card::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0;}
+.d-card-title{font-size:12.5px;letter-spacing:0.36em;text-transform:uppercase;color:var(--gold);margin-bottom:18px;font-weight:400;}
+.d-card-title::before{content:'// ';opacity:0.38;}
+.chart-shell{position:relative;width:100%;height:360px;background:rgba(0,0,0,0.2);border:1px solid rgba(212,175,55,0.07);padding:12px;}
+.rank-list{display:flex;flex-direction:column;gap:9px;margin-top:16px;}
+.rank-row{display:flex;align-items:center;gap:10px;font-size:12.5px;}
+.rank-num{font-family:'Cormorant Garamond',serif;color:var(--gold);width:18px;flex-shrink:0;}
+.rank-name{flex:0 0 90px;color:var(--text-dim);letter-spacing:0.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rank-track{flex:1;height:5px;background:rgba(212,175,55,0.1);position:relative;}
+.rank-fill{height:100%;background:linear-gradient(to right,var(--gold),var(--orange));transition:width 1s cubic-bezier(0.16,1,0.3,1);}
+.rank-val{width:52px;text-align:right;color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:14px;}
+
+.intel-feed-col{border-left:1px solid rgba(212,175,55,0.14);padding-left:34px;}
+.feed-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+.live-badge{display:flex;align-items:center;gap:7px;font-size:12px;letter-spacing:0.28em;color:var(--gold);text-transform:uppercase;}
+.live-dot{width:6px;height:6px;background:var(--gold);border-radius:50%;animation:blinkDot 1.5s ease-in-out infinite;}
+@keyframes blinkDot{0%,100%{opacity:1;}50%{opacity:0.15;}}
+
+.intel-item{border-bottom:1px solid var(--white-faint);cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;transition:background 0.25s;}
+.intel-item:hover{background:rgba(212,175,55,0.03);}
+.intel-item.open{background:rgba(212,175,55,0.055);border-bottom-color:rgba(212,175,55,0.22);}
+.intel-item::before{content:'';position:absolute;left:-35px;top:0;bottom:0;width:2px;background:var(--gold);transform:scaleY(0);transform-origin:top;transition:transform 0.32s ease;}
+.intel-item.open::before,.intel-item:hover::before{transform:scaleY(1);}
+.intel-item-header{padding:16px 40px 16px 0;position:relative;user-select:none;}
+.intel-item-cat{font-size:11.5px;letter-spacing:0.32em;color:var(--gold);text-transform:uppercase;margin-bottom:5px;}
+.intel-item-title{font-size:14.5px;font-weight:300;line-height:1.5;margin-bottom:6px;color:var(--white);}
+.intel-item-meta{font-size:12px;color:var(--text-dim);letter-spacing:0.06em;}
+.intel-item-toggle{position:absolute;right:0;top:50%;transform:translateY(-50%);width:24px;height:24px;display:flex;align-items:center;justify-content:center;border:1px solid var(--gold-border);border-radius:50%;color:var(--gold);font-size:11px;transition:transform 0.3s,background 0.2s,border-color 0.2s;}
+.intel-item.open .intel-item-toggle{transform:translateY(-50%) rotate(180deg);background:var(--gold-dim);border-color:var(--gold);}
+.intel-item-body{max-height:0;overflow:hidden;transition:max-height 0.42s cubic-bezier(0.16,1,0.3,1),opacity 0.3s ease;opacity:0;}
+.intel-item.open .intel-item-body{max-height:300px;opacity:1;}
+.intel-item-body-inner{padding:0 0 16px 0;border-top:1px solid rgba(212,175,55,0.1);margin-top:0;}
+.ii-row{display:flex;gap:10px;align-items:flex-start;margin-top:11px;}
+.ii-lbl{font-size:11px;letter-spacing:0.3em;text-transform:uppercase;color:var(--gold);flex:0 0 60px;padding-top:2px;line-height:1.6;}
+.ii-val{font-size:13.5px;line-height:1.7;color:var(--text-dim);flex:1;}
+.ii-link{display:inline-block;font-size:12px;letter-spacing:0.24em;text-transform:uppercase;color:var(--gold);text-decoration:none;padding:2px 0;border-bottom:1px solid rgba(212,175,55,0.3);}
+.severity{display:inline-block;font-size:10px;padding:2px 8px;letter-spacing:0.14em;margin-left:6px;text-transform:uppercase;}
+.severity.warning{background:rgba(255,76,76,0.08);color:#ff6b6b;border:1px solid rgba(255,76,76,0.28);}
+.severity.watch{background:rgba(255,160,64,0.08);color:var(--orange);border:1px solid rgba(255,160,64,0.28);}
+.severity.info{background:var(--gold-dim);color:var(--gold);border:1px solid rgba(212,175,55,0.28);}
+
+/* RADAR */
+.chart-section{background:var(--navy);}
+.radar-layout{display:grid;grid-template-columns:1fr 340px;gap:64px;align-items:center;}
+.radar-wrapper{display:flex;justify-content:center;align-items:center;}
+#radarCanvas{max-width:100%;filter:drop-shadow(0 0 28px rgba(212,175,55,0.13));}
+.legend-item{display:flex;align-items:center;padding:12px 0;border-bottom:1px solid var(--white-faint);gap:13px;}
+.legend-rank{font-family:'Cormorant Garamond',serif;font-size:13px;color:var(--gold);width:20px;text-align:right;flex-shrink:0;}
+.legend-bar-wrap{flex:1;}
+.legend-name{font-size:12.5px;letter-spacing:0.16em;text-transform:uppercase;color:var(--text-dim);margin-bottom:5px;}
+.legend-bar{height:2px;background:var(--gold-dim);overflow:hidden;}
+.legend-bar-fill{height:100%;background:linear-gradient(to right,var(--gold),var(--orange));transition:width 1s ease;}
+.legend-val{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:600;color:var(--gold);min-width:32px;text-align:right;}
+
+/* EXPORT */
+.export-section{background:linear-gradient(135deg,var(--navy-mid) 0%,var(--navy) 100%);text-align:center;}
+.pdf-preview{max-width:660px;margin:0 auto 48px;border:1px solid rgba(212,175,55,0.22);background:var(--white-faint);padding:34px;position:relative;}
+.pdf-preview::before,.pdf-preview::after{content:'';position:absolute;width:18px;height:18px;border-color:var(--gold);border-style:solid;}
+.pdf-preview::before{top:-1px;left:-1px;border-width:1px 0 0 1px;}
+.pdf-preview::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0;}
+.pdf-title-line{font-family:'Cormorant Garamond',serif;font-size:23px;font-weight:300;color:var(--gold);margin-bottom:6px;}
+.pdf-sub-line{font-size:10.5px;letter-spacing:0.38em;color:var(--text-dim);text-transform:uppercase;margin-bottom:26px;}
+.pdf-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(212,175,55,0.1);margin-bottom:26px;}
+.pdf-kpi-cell{background:var(--navy);padding:14px 8px;text-align:center;}
+.pdf-kpi-num{font-family:'Cormorant Garamond',serif;font-size:21px;color:var(--gold);}
+.pdf-kpi-lbl{font-size:9.5px;letter-spacing:0.16em;color:var(--text-dim);text-transform:uppercase;margin-top:4px;}
+.pdf-note{font-size:14px;color:var(--text-dim);line-height:1.9;letter-spacing:0.04em;}
+.export-btn{display:inline-flex;align-items:center;gap:14px;padding:16px 42px;background:linear-gradient(135deg,var(--gold) 0%,var(--gold-light) 100%);color:var(--navy);border:none;font-family:'Josefin Sans',sans-serif;font-size:14px;font-weight:400;letter-spacing:0.38em;text-transform:uppercase;cursor:pointer;position:relative;overflow:hidden;transition:all 0.3s;}
+.export-btn:hover{transform:translateY(-2px);box-shadow:0 10px 38px var(--gold-glow);}
+.export-opts{display:flex;gap:14px;justify-content:center;margin-top:18px;flex-wrap:wrap;}
+.export-opt{font-size:13px;letter-spacing:0.26em;color:var(--text-dim);text-transform:uppercase;background:transparent;border:1px solid rgba(212,175,55,0.18);padding:9px 20px;cursor:pointer;font-family:'Josefin Sans',sans-serif;transition:all 0.3s;}
+.export-opt:hover{border-color:var(--gold);color:var(--gold);}
+.toast{position:fixed;bottom:30px;right:30px;left:auto;max-width:88vw;background:var(--navy-mid);border:1px solid var(--gold);padding:13px 20px;font-size:13px;letter-spacing:0.16em;color:var(--gold);z-index:8888;transform:translateX(120%);transition:transform 0.4s ease;}
+.toast.show{transform:translateX(0);}
+
+/* DISCLAIMER */
+.disclaimer-box{background:rgba(212,175,55,0.04);border:1px solid rgba(212,175,55,0.18);border-left:3px solid var(--gold);padding:18px 20px;margin-top:30px;font-size:12.5px;line-height:1.9;color:var(--text-dim);letter-spacing:0.03em;}
+.disclaimer-box b{color:var(--gold);font-weight:400;}
+
+footer{position:relative;z-index:1;padding:32px 60px;border-top:1px solid var(--white-faint);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+.footer-logo{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;letter-spacing:0.26em;color:var(--gold);text-transform:uppercase;}
+.footer-text{font-size:12.5px;letter-spacing:0.15em;color:var(--text-dim);}
+
+/* RESPONSIVE */
+@media(max-width:1000px){
+  .map-layout{grid-template-columns:1fr;}
+  .intel-grid{grid-template-columns:1fr;}
+  .radar-layout{grid-template-columns:1fr;gap:32px;}
+}
+@media(max-width:900px){
+  header{padding:14px 20px;}
+  nav a:not(.nav-cta){display:none;}
+  section{padding:60px 22px;}
+  .gold-rule{margin:0 22px;width:calc(100% - 44px);}
+  .hero{padding:0 22px;}
+  .hero-stats{gap:26px;}
+  .dash-stats{grid-template-columns:repeat(2,1fr);}
+  .county-cards-grid{grid-template-columns:repeat(2,1fr);}
+  .source-grid{grid-template-columns:1fr;}
+  .intel-feed-col{border-left:none;padding-left:0;border-top:1px solid rgba(212,175,55,0.14);padding-top:26px;margin-top:30px;}
+  .intel-item::before{left:-1px;}
+  .pdf-kpis{grid-template-columns:repeat(2,1fr);}
+  .engine-top-row{flex-direction:column;}
+  footer{flex-direction:column;text-align:center;}
+}
+@media(max-width:480px){
+  .chart-shell{height:280px;}
+  .county-cards-grid{grid-template-columns:1fr;}
+  .dash-stats{grid-template-columns:1fr;}
+}
+@media print{body{background:var(--navy);}header,footer,.toast,#scrollLine{display:none!important;}}
+</style>
+</head>
+<body>
+<div id="scrollLine"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-main">朕的雨量雲端系統</div>
+    <div class="logo-sub">The King Tseng AI · Rainfall Intelligence</div>
+  </div>
+  <nav>
+    <a href="#engine">同步引擎</a>
+    <a href="#dashboard">戰情總覽</a>
+    <a href="#taiwan-map">台灣地圖</a>
+    <a href="#intel">災情快訊</a>
+    <a href="#radar">區域指數</a>
+    <a href="#export-section">匯出</a>
+    <a href="https://instagram.com/thekingtseng" target="_blank" class="nav-cta">@thekingtseng</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <div class="hero-orb"></div>
+  <div class="hero-orb-2"></div>
+  <div class="hero-eyebrow">Autonomous Hydrological Intelligence System</div>
+  <h1 class="hero-title"><span class="cjk">朕的</span><br><em>雨量</em><span class="cjk">數據</span><br><span class="cjk">雲端系統</span></h1>
+  <p class="hero-subtitle">全台 18 縣市自動監測引擎，每 15 秒同步雨量與災情情報。<br>無需任何操作，朕已為你看著天。</p>
+  <div class="hero-stats">
+    <div><div class="stat-num" id="cnt1">0</div><div class="stat-label">監測縣市</div></div>
+    <div class="stat-divider"></div>
+    <div><div class="stat-num" id="cnt2">0</div><div class="stat-label">涵蓋區域</div></div>
+    <div class="stat-divider"></div>
+    <div><div class="stat-num">15</div><div class="stat-label">秒 / 更新頻率</div></div>
+  </div>
+</div>
+
+<div class="gold-rule"></div>
+
+<!-- ENGINE / STATUS -->
+<section class="engine-section" id="engine">
+  <div class="reveal">
+    <div class="section-label">Auto-Sync Engine</div>
+    <h2 class="section-title">雨量情報 <em>自動</em> 同步引擎</h2>
+  </div>
+  <div class="engine-box reveal">
+    <div class="engine-top-row">
+      <div>
+        <div class="engine-badge">No Input Required</div>
+        <div class="engine-title">RAINFALL & DISASTER AUTO-SYNC</div>
+        <div class="engine-desc">系統全自動運行，無需輸入任何資料、無需註冊任何帳號。每 15 秒重新抓取一次中央氣象署開放資料平臺真實雨量觀測，朕的雲端會持續為你巡視九州。</div>
+      </div>
+      <div class="mode-badge sim" id="modeBadge"><span class="dot"></span><span id="modeBadgeText">本地模擬引擎 SIMULATION</span></div>
+    </div>
+    <div class="live-status-bar">
+      <div class="live-status-left">
+        <div class="live-pulse-dot"></div>
+        <span id="engineStatusText">系統初始化中…</span>
+      </div>
+      <div class="live-status-right">
+        <div class="countdown-wrap">
+          <div class="countdown-ring">
+            <svg viewBox="0 0 36 36" class="countdown-svg">
+              <circle class="countdown-bg" cx="18" cy="18" r="15"/>
+              <circle class="countdown-fg" id="engineCountdownArc" cx="18" cy="18" r="15"/>
+            </svg>
+            <span class="countdown-num" id="engineCountdownNum">15</span>
+          </div>
+          <span class="countdown-label">下次同步</span>
+        </div>
+        <button class="btn-pause-live" id="pauseEngineBtn" onclick="toggleEnginePause()">暫停同步</button>
+      </div>
+    </div>
+    <div class="engine-foot-row">
+      <span>最後同步時間：<b id="lastSyncTime">—</b></span>
+      <span>累積同步次數：<b id="syncCountText">0</b></span>
+      <span>資料來源：<b>中央氣象署 · 經濟部水利署</b></span>
+    </div>
+    <div class="source-grid">
+      <a class="source-item" href="https://codis.cwa.gov.tw/StationData" target="_blank">
+        <span class="source-name">CODiS 氣候觀測資料查詢服務</span>
+        <span class="source-org">交通部中央氣象署</span>
+      </a>
+      <a class="source-item" href="https://opendata.cwa.gov.tw/" target="_blank">
+        <span class="source-name">中央氣象署開放資料平臺</span>
+        <span class="source-org">逐10分鐘自動雨量站觀測</span>
+      </a>
+      <a class="source-item" href="https://fhy.wra.gov.tw/" target="_blank">
+        <span class="source-name">防災資訊服務網</span>
+        <span class="source-org">經濟部水利署</span>
+      </a>
+    </div>
+    <div class="disclaimer-box">
+      <b>系統說明：</b>本系統預設使用中央氣象署「開放資料平臺」於官方資料集頁面公開印出之示範授權碼自動抓取即時雨量觀測，無需任何登入或輸入。災情快訊內容部分仍以本地情境模擬為主，緊急防災請務必以中央氣象署、經濟部水利署及地方政府正式發布資訊為準。
+    </div>
+  </div>
+</section>
+
+<div class="gold-rule"></div>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+  <div class="reveal">
+    <div class="section-label">Strategic Overview</div>
+    <h2 class="section-title">全台雨量 <em>戰情</em> 總覽</h2>
+  </div>
+  <div class="dash-stats reveal">
+    <div class="dash-stat">
+      <div class="dash-stat-lbl">全台平均雨量</div>
+      <div class="dash-stat-val" id="statAvgRain">0</div>
+      <div class="dash-stat-unit">mm / 小時</div>
+    </div>
+    <div class="dash-stat alert">
+      <div class="dash-stat-lbl">最大單站雨量</div>
+      <div class="dash-stat-val" id="statMaxRain">0</div>
+      <div class="dash-stat-sub" id="statMaxRainCounty">—</div>
+    </div>
+    <div class="dash-stat">
+      <div class="dash-stat-lbl">達警戒等級縣市</div>
+      <div class="dash-stat-val" id="statAlertCount">0</div>
+      <div class="dash-stat-unit">/ 18 縣市</div>
+    </div>
+    <div class="dash-stat">
+      <div class="dash-stat-lbl">累積資料筆數</div>
+      <div class="dash-stat-val" id="statSyncCount">0</div>
+      <div class="dash-stat-unit">次自動同步</div>
+    </div>
+  </div>
+</section>
+
+<div class="gold-rule"></div>
+
+<!-- TAIWAN MAP -->
+<section class="map-section" id="taiwan-map">
+  <div class="reveal">
+    <div class="section-label">Island-Wide Monitor Grid</div>
+    <h2 class="section-title">台灣 <em>即時</em> 雨量地圖</h2>
+    <p class="map-live-desc">涵蓋北部、中部、南部、東部與離島共 18 個縣市監測節點，節點大小與顏色隨即時雨量強度變化，達警戒等級之測站將出現雨紋擴散動畫。</p>
+  </div>
+  <div class="map-layout reveal">
+    <div>
+      <svg id="twMapSvg" viewBox="0 0 360 640" class="tw-map-svg">
+        <g id="twIslandShape"></g>
+        <line class="tropic-line" x1="50" y1="337" x2="305" y2="337"></line>
+        <text class="tropic-label" x="225" y="332">北回歸線 23.5°N · TROPIC OF CANCER</text>
+        <g id="countyConnections"></g>
+        <g id="countyNodes"></g>
+      </svg>
+      <div class="legend-rain">
+        <span><i style="background:var(--gold);opacity:.4"></i>正常</span>
+        <span><i style="background:var(--orange)"></i>大雨</span>
+        <span><i style="background:var(--red)"></i>豪雨以上</span>
+      </div>
+    </div>
+    <div class="county-cards-grid" id="countyCardsGrid"></div>
+  </div>
+</section>
+
+<div class="gold-rule"></div>
+
+<!-- INTEL: RANKING + DISASTER FEED -->
+<section class="intel-section" id="intel">
+  <div class="reveal">
+    <div class="section-label">Rainfall Ranking & Disaster Bulletin</div>
+    <h2 class="section-title">雨量排行 <em>與</em> 災情快訊</h2>
+  </div>
+  <div class="intel-grid reveal">
+    <div>
+      <div class="d-card">
+        <div class="d-card-title">即時雨量排行 TOP 8</div>
+        <div class="chart-shell"><canvas id="rainBarChart"></canvas></div>
+        <div class="rank-list" id="rankList"></div>
+      </div>
+    </div>
+    <div class="intel-feed-col">
+      <div class="feed-header">
+        <div class="live-badge"><div class="live-dot"></div>災情快訊</div>
+        <span class="dash-stat-unit" id="feedUpdatedAt">—</span>
+      </div>
+      <div id="intelFeedList"></div>
+    </div>
+  </div>
+</section>
+
+<div class="gold-rule"></div>
+
+<!-- REGION RADAR -->
+<section class="chart-section" id="radar">
+  <div class="reveal">
+    <div class="section-label">Regional Intensity Index</div>
+    <h2 class="section-title">五大區域 <em>雨量指數</em> 雷達圖</h2>
+  </div>
+  <div class="radar-layout reveal">
+    <div class="radar-wrapper">
+      <canvas id="radarCanvas" width="380" height="380"></canvas>
+    </div>
+    <div id="radarLegendList"></div>
+  </div>
+</section>
+
+<div class="gold-rule"></div>
+
+<!-- EXPORT -->
+<section class="export-section" id="export-section">
+  <div class="reveal">
+    <div class="section-label">Report Export Center</div>
+    <h2 class="section-title" style="text-align:center;">一鍵匯出 <em>專業</em> 雨情報告</h2>
+  </div>
+  <div class="pdf-preview reveal">
+    <div class="pdf-title-line">朕的雨量數據分析雲端系統 — 戰情報告</div>
+    <div class="pdf-sub-line">THE KING TSENG AI · RAINFALL INTELLIGENCE REPORT</div>
+    <div class="pdf-kpis">
+      <div class="pdf-kpi-cell"><div class="pdf-kpi-num" id="rpt1">0</div><div class="pdf-kpi-lbl">監測縣市</div></div>
+      <div class="pdf-kpi-cell"><div class="pdf-kpi-num" id="rpt2">0</div><div class="pdf-kpi-lbl">平均雨量 mm</div></div>
+      <div class="pdf-kpi-cell"><div class="pdf-kpi-num" id="rpt3">0</div><div class="pdf-kpi-lbl">警戒縣市</div></div>
+      <div class="pdf-kpi-cell"><div class="pdf-kpi-num" id="rpt4">0</div><div class="pdf-kpi-lbl">同步次數</div></div>
+    </div>
+    <div class="pdf-note">報告含全台 18 縣市即時雨量、區域指數雷達圖與最新災情快訊。僅供參考整理，非正式災防依據。</div>
+  </div>
+  <button class="export-btn" onclick="exportFullPDF()"><span>匯出 PDF 戰情報告</span></button>
+  <div class="export-opts">
+    <button class="export-opt" onclick="exportJSON()">匯出 JSON</button>
+    <button class="export-opt" onclick="shareReport()">分享連結</button>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">The King Tseng AI</div>
+  <div class="footer-text">朕的雨量數據分析雲端系統 · 資料模擬僅供參考 · 緊急防災請以中央氣象署 / 經濟部水利署正式發布為準</div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══════════ 0. CONFIG ══════════ */
+// 中央氣象署「開放資料平臺」於官方資料集頁面（data.gov.tw）公開印出的示範授權碼，
+// 任何人皆可直接取用、無需註冊會員，故此處預設即為「即時資料模式」。
+// 此為共用示範碼，速率限制較低；若需長期穩定／高頻率使用，建議自行申請專屬會員授權碼取代下方字串：
+// https://opendata.cwa.gov.tw/index → 會員註冊 → 取得授權碼
+const CWA_API_KEY = 'rdec-key-123-45678-011121314';
+const SYNC_INTERVAL = 15; // 秒
+
+/* ══════════ 1. COUNTY DATA (18 縣市，含地圖座標／經緯度換算) ══════════ */
+const COUNTIES = [
+  {name:'基隆市', region:'北部', x:294, y:58 , rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'台北市', region:'北部', x:267, y:75 , rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'新北市', region:'北部', x:240, y:96 , rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'桃園市', region:'北部', x:216, y:110, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'新竹縣市', region:'北部', x:179, y:132, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'苗栗縣', region:'中部', x:160, y:160, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'台中市', region:'中部', x:140, y:200, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'彰化縣', region:'中部', x:118, y:230, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'南投縣', region:'中部', x:156, y:246, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'雲林縣', region:'中部', x:102, y:270, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'嘉義縣市', region:'南部', x:108, y:310, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'台南市', region:'南部', x:80 , y:362, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'高雄市', region:'南部', x:88 , y:412, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'屏東縣', region:'南部', x:110, y:452, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'宜蘭縣', region:'東部', x:300, y:116, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'花蓮縣', region:'東部', x:265, y:232, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'台東縣', region:'東部', x:215, y:392, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+  {name:'澎湖縣', region:'離島', x:35 , y:330, rain1h:0, rain24h:0, level:'none', trend:'flat'},
+];
+const REGIONS = ['北部','中部','南部','東部','離島'];
+
+let syncCount = 0;
+let engineTick = SYNC_INTERVAL;
+let enginePaused = false;
+let engineTimer = null;
+let rainBarChart = null;
+let radarChart = null;
+const feedItems = [];
+
+/* ══════════ 2. UTIL ══════════ */
+function rand(min,max){return Math.random()*(max-min)+min;}
+function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.classList.remove('show'),2600);
+}
+function nowStr(){
+  return new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+function levelFromRain(rain1h, rain24h){
+  if(rain24h>=200 || rain1h>=40) return 'torrential';
+  if(rain24h>=80 || rain1h>=15) return 'heavy';
+  return 'none';
+}
+function levelLabel(lv){
+  return lv==='torrential' ? '豪雨以上' : lv==='heavy' ? '大雨' : '正常';
+}
+
+/* ══════════ 3. SIMULATION ENGINE (fallback / default) ══════════ */
+// 區域基礎濕度權重（依台灣氣候概況：北部/東部全年降雨機率較高，中南部偏低，僅作模擬情境參考）
+const REGION_BASE_WETNESS = {北部:1.15, 中部:0.85, 南部:0.8, 東部:1.25, 離島:0.7};
+function seedCounty(c){
+  const w = REGION_BASE_WETNESS[c.region] || 1;
+  c.rain24h = clamp(rand(25, 75) * w, 0, 480);
+  c.rain1h = clamp(c.rain24h * rand(0.10, 0.22), 0, 120);
+  c.level = levelFromRain(c.rain1h, c.rain24h);
+  c.trend = 'flat';
+}
+function seedAllCounties(){
+  COUNTIES.forEach(seedCounty);
+}
+function simulateCounty(c){
+  const prevLevel = c.level;
+  let delta = rand(-3.5,3.0);
+  if(Math.random()<0.1) delta += rand(8,30); // 陣雨/對流降雨突發
+  c.rain1h = clamp(c.rain1h + delta*0.4, 0, 120);
+  c.rain24h = clamp(c.rain24h*0.985 + c.rain1h*0.16 + rand(-1,1), 0, 480);
+  c.level = levelFromRain(c.rain1h, c.rain24h);
+  const order = {none:0, heavy:1, torrential:2};
+  c.trend = order[c.level] > order[prevLevel] ? 'up' : order[c.level] < order[prevLevel] ? 'down' : (Math.random()<0.4 ? (delta>0?'up':'down') : 'flat');
+}
+function simulateAllCounties(){
+  COUNTIES.forEach(simulateCounty);
+}
+
+/* ══════════ 4. LIVE FETCH (used only if CWA_API_KEY provided) ══════════ */
+async function fetchRealRainfall(){
+  if(!CWA_API_KEY) return false;
+  try{
+    const url = `https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0002-001?Authorization=${CWA_API_KEY}&format=JSON`;
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('CWA API error '+res.status);
+    const data = await res.json();
+    const stations = data?.records?.Station || [];
+    if(!stations.length) throw new Error('empty station list');
+    const byCounty = {};
+    stations.forEach(st=>{
+      const county = st?.GeoInfo?.CountyName || '';
+      const p1 = parseFloat(st?.RainfallElement?.Past1hr?.Precipitation);
+      const p24 = parseFloat(st?.RainfallElement?.Past24hr?.Precipitation);
+      if(!county || isNaN(p1) || p1 < 0) return;
+      if(!byCounty[county]) byCounty[county] = {sum1:0,sum24:0,n:0,max1:0};
+      byCounty[county].sum1 += p1;
+      byCounty[county].sum24 += isNaN(p24)||p24<0 ? 0 : p24;
+      byCounty[county].n++;
+      byCounty[county].max1 = Math.max(byCounty[county].max1, p1);
+    });
+    COUNTIES.forEach(c=>{
+      const norm = s => (s||'').replace(/臺/g,'台').replace(/[縣市]/g,'');
+      const key = Object.keys(byCounty).find(k=> norm(k) === norm(c.name) || norm(k).startsWith(norm(c.name)) || norm(c.name).startsWith(norm(k)) );
+      if(key){
+        const d = byCounty[key];
+        c.rain1h = d.n ? d.sum1/d.n : c.rain1h;
+        c.rain24h = d.n ? d.sum24/d.n : c.rain24h;
+        c.level = levelFromRain(c.rain1h, c.rain24h);
+      }
+    });
+    return true;
+  }catch(e){
+    console.warn('CWA 即時雨量擷取失敗，已自動切換模擬引擎：', e);
+    return false;
+  }
+}
+
+/* ══════════ 5. DISASTER FEED ══════════ */
+const DISASTER_POOL = [
+  {cat:'豪雨特報', sev:'warning', link:'https://www.cwa.gov.tw/V8/C/W/index.html', linkText:'中央氣象署 特報專區', tmpl:c=>`${c}持續發布豪雨特報，山區請慎防土石流與溪水暴漲`},
+  {cat:'河川水位', sev:'watch',   link:'https://fhy.wra.gov.tw/', linkText:'水利署 防災資訊服務網', tmpl:c=>`${c}轄內河川水位上升，部分測站已達警戒水位`},
+  {cat:'低窪積水', sev:'info',    link:'https://fhy.wra.gov.tw/', linkText:'水利署 防災資訊服務網', tmpl:c=>`${c}部分低窪路段傳出短暫積水回報，請駕駛人小心慢行`},
+  {cat:'土石流警戒', sev:'warning', link:'https://246.swcb.gov.tw/', linkText:'土石流防災資訊網', tmpl:c=>`${c}山區土石流潛勢溪流已達紅色警戒，籲請居民提前避難`},
+  {cat:'道路封閉', sev:'info',    link:'https://www.cwa.gov.tw/', linkText:'中央氣象署', tmpl:c=>`${c}部分山區道路因強降雨預警性封閉，請改道行駛`},
+  {cat:'停班停課', sev:'watch',   link:'https://www.dgpa.gov.tw/typh/daily/nowtyp.html', linkText:'人事行政總處', tmpl:c=>`${c}持續觀察雨量是否達到停班停課標準`},
+];
+function pickAlertCounty(){
+  const sorted = [...COUNTIES].sort((a,b)=>b.rain24h-a.rain24h);
+  return Math.random()<0.75 ? sorted[Math.floor(rand(0,3))] : sorted[Math.floor(rand(0,sorted.length))];
+}
+function generateSimDisasterItem(){
+  const county = pickAlertCounty();
+  const pool = DISASTER_POOL[Math.floor(rand(0,DISASTER_POOL.length))];
+  return {
+    id: Date.now()+Math.floor(Math.random()*1000),
+    cat: pool.cat, sev: pool.sev,
+    title: pool.tmpl(county.name),
+    county: county.name, region: county.region,
+    rain24h: county.rain24h.toFixed(0),
+    time: nowStr(),
+    link: pool.link, linkText: pool.linkText,
+  };
+}
+async function fetchRealAdvisories(){
+  if(!CWA_API_KEY) return null;
+  try{
+    const url = `https://opendata.cwa.gov.tw/api/v1/rest/datastore/W-C0033-001?Authorization=${CWA_API_KEY}&format=JSON`;
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('advisory api error');
+    const data = await res.json();
+    const recs = data?.records?.record || data?.records?.location || [];
+    if(!Array.isArray(recs) || !recs.length) return null;
+    const items = recs.map(r=>{
+      const loc = r?.locationName;
+      const hazard = r?.hazardConditions?.hazards?.hazard?.[0]?.info?.phenomena;
+      if(!loc || !hazard) return null; // 欄位缺失則捨棄該筆，避免顯示空白內容
+      return {
+        id: Date.now()+Math.floor(Math.random()*1000),
+        cat: hazard, sev: 'warning',
+        title: `${loc}持續發布${hazard}`,
+        county: loc, region:'—', rain24h:'—', time: nowStr(),
+        link:'https://www.cwa.gov.tw/V8/C/W/index.html', linkText:'中央氣象署 特報專區',
+      };
+    }).filter(Boolean).slice(0,3);
+    return items.length ? items : null; // 全數無效則回退模擬引擎
+  }catch(e){ return null; }
+}
+function renderIntelFeed(){
+  const list = document.getElementById('intelFeedList');
+  list.innerHTML = feedItems.slice(0,8).map((it,idx)=>`
+    <div class="intel-item" id="intelItem-${idx}" onclick="toggleIntelItem(${idx})">
+      <div class="intel-item-header">
+        <div class="intel-item-cat">${it.cat}<span class="severity ${it.sev}">${it.sev==='warning'?'警戒':it.sev==='watch'?'觀察':'資訊'}</span></div>
+        <div class="intel-item-title">${it.title}</div>
+        <div class="intel-item-meta">${it.county} · ${it.time}</div>
+        <div class="intel-item-toggle">▾</div>
+      </div>
+      <div class="intel-item-body"><div class="intel-item-body-inner">
+        <div class="ii-row"><div class="ii-lbl">地區</div><div class="ii-val">${it.county}（${it.region}）</div></div>
+        <div class="ii-row"><div class="ii-lbl">參考雨量</div><div class="ii-val">24小時累積約 ${it.rain24h} mm</div></div>
+        <div class="ii-row"><div class="ii-lbl">官方來源</div><div class="ii-val"><a class="ii-link" href="${it.link}" target="_blank" onclick="event.stopPropagation()">${it.linkText} →</a></div></div>
+      </div></div>
+    </div>`).join('');
+  document.getElementById('feedUpdatedAt').textContent = '更新於 ' + nowStr();
+}
+function toggleIntelItem(idx){
+  const el = document.getElementById(`intelItem-${idx}`);
+  if(el) el.classList.toggle('open');
+}
+async function refreshDisasterFeed(){
+  const real = await fetchRealAdvisories();
+  const newItems = real || [generateSimDisasterItem(), generateSimDisasterItem()];
+  feedItems.unshift(...newItems);
+  feedItems.length = Math.min(feedItems.length, 24);
+  renderIntelFeed();
+}
+
+/* ══════════ 6. TAIWAN MAP RENDER ══════════ */
+const ISLAND_PATH = "M150,38 C198,33 258,52 281,90 C292,148 286,200 271,250 C252,328 232,398 211,458 C197,498 172,520 141,531 C110,521 89,481 75,431 C60,381 55,322 60,261 C66,201 81,151 101,111 C116,80 131,55 150,38 Z";
+
+function buildTaiwanMap(){
+  const shapeG = document.getElementById('twIslandShape');
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d', ISLAND_PATH);
+  path.setAttribute('fill', 'rgba(212,175,55,0.06)');
+  path.setAttribute('stroke', 'rgba(212,175,55,0.32)');
+  path.setAttribute('stroke-width', '1.2');
+  shapeG.appendChild(path);
+
+  const nodesG = document.getElementById('countyNodes');
+  const cardsGrid = document.getElementById('countyCardsGrid');
+  nodesG.innerHTML = ''; cardsGrid.innerHTML = '';
+
+  COUNTIES.forEach((c, idx)=>{
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('class','county-node');
+    g.id = `countyNode-${idx}`;
+    g.addEventListener('click', ()=>focusCounty(idx));
+
+    const ring = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    ring.setAttribute('cx', c.x); ring.setAttribute('cy', c.y); ring.setAttribute('r', 5);
+    ring.setAttribute('class','county-node-ring'); ring.id = `countyRing-${idx}`;
+    g.appendChild(ring);
+
+    const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('cx', c.x); dot.setAttribute('cy', c.y); dot.setAttribute('r', 4.5);
+    dot.setAttribute('class','county-node-dot'); dot.id = `countyDot-${idx}`;
+    g.appendChild(dot);
+
+    const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+    label.setAttribute('x', c.x); label.setAttribute('y', c.y - 8);
+    label.setAttribute('text-anchor','middle');
+    label.setAttribute('class','county-node-label');
+    label.textContent = c.name.replace(/縣市|縣|市/g,'');
+    g.appendChild(label);
+
+    nodesG.appendChild(g);
+
+    const card = document.createElement('div');
+    card.className = 'county-card';
+    card.id = `countyCard-${idx}`;
+    card.onclick = ()=>focusCounty(idx);
+    card.innerHTML = `
+      <div class="county-card-name">${c.name}</div>
+      <div class="county-card-region">${c.region}</div>
+      <div class="county-card-rain"><span id="countyCardRain-${idx}">0</span><span>mm/h</span></div>
+      <div class="county-card-meta">
+        <span class="county-card-level lv-none" id="countyCardLevel-${idx}">正常</span>
+        <span class="county-card-trend flat" id="countyCardTrend-${idx}">— 持平</span>
+      </div>`;
+    cardsGrid.appendChild(card);
+  });
+}
+function focusCounty(idx){
+  const c = COUNTIES[idx];
+  showToast(`${c.name} · 目前雨量 ${c.rain1h.toFixed(1)}mm/h · ${levelLabel(c.level)}`);
+}
+const LEVEL_COLOR = {none:'rgba(212,175,55,0.55)', heavy:'var(--orange)', torrential:'var(--red)'};
+function updateMapVisuals(){
+  COUNTIES.forEach((c, idx)=>{
+    const dot = document.getElementById(`countyDot-${idx}`);
+    const ring = document.getElementById(`countyRing-${idx}`);
+    if(dot){
+      const r = clamp(4 + c.rain1h/14, 4, 11);
+      dot.setAttribute('r', r.toFixed(1));
+      dot.style.fill = LEVEL_COLOR[c.level];
+    }
+    if(ring){
+      ring.style.stroke = LEVEL_COLOR[c.level];
+      ring.classList.toggle('ripple', c.level !== 'none');
+    }
+    const cardRain = document.getElementById(`countyCardRain-${idx}`);
+    if(cardRain) cardRain.textContent = c.rain1h.toFixed(1);
+    const cardLevel = document.getElementById(`countyCardLevel-${idx}`);
+    if(cardLevel){
+      cardLevel.textContent = levelLabel(c.level);
+      cardLevel.className = `county-card-level lv-${c.level}`;
+    }
+    const cardTrend = document.getElementById(`countyCardTrend-${idx}`);
+    if(cardTrend){
+      cardTrend.className = `county-card-trend ${c.trend}`;
+      cardTrend.textContent = c.trend==='up' ? '▲ 上升' : c.trend==='down' ? '▼ 趨緩' : '— 持平';
+    }
+    const card = document.getElementById(`countyCard-${idx}`);
+    if(card) card.className = `county-card ${c.level!=='none'?'lv-'+c.level:''}`;
+  });
+}
+
+/* ══════════ 7. CHARTS ══════════ */
+function renderRankingChart(){
+  const top = [...COUNTIES].sort((a,b)=>b.rain1h-a.rain1h).slice(0,8);
+  const ctx = document.getElementById('rainBarChart');
+  const labels = top.map(c=>c.name.replace(/縣市|縣|市/g,''));
+  const values = top.map(c=>+c.rain1h.toFixed(1));
+  const colors = top.map(c=>LEVEL_COLOR[c.level].startsWith('var')? (c.level==='heavy'?'#FFA040':'#FF4C4C') : 'rgba(212,175,55,0.7)');
+  if(!rainBarChart){
+    rainBarChart = new Chart(ctx, {
+      type:'bar',
+      data:{labels, datasets:[{data:values, backgroundColor:colors, borderRadius:3, barThickness:18}]},
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{ticks:{color:'rgba(224,216,200,0.55)',font:{size:10}}, grid:{color:'rgba(212,175,55,0.06)'}},
+          y:{ticks:{color:'rgba(224,216,200,0.55)',font:{size:10}}, grid:{color:'rgba(212,175,55,0.06)'}, title:{display:true,text:'mm/h',color:'rgba(224,216,200,0.4)'}}
+        }
+      }
+    });
+  } else {
+    rainBarChart.data.labels = labels;
+    rainBarChart.data.datasets[0].data = values;
+    rainBarChart.data.datasets[0].backgroundColor = colors;
+    rainBarChart.update();
+  }
+  const rankList = document.getElementById('rankList');
+  const maxVal = Math.max(...values, 1);
+  rankList.innerHTML = top.map((c,i)=>`
+    <div class="rank-row">
+      <div class="rank-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="rank-name">${c.name}</div>
+      <div class="rank-track"><div class="rank-fill" style="width:${(values[i]/maxVal*100).toFixed(0)}%"></div></div>
+      <div class="rank-val">${values[i]} mm</div>
+    </div>`).join('');
+}
+function regionIndex(region){
+  const members = COUNTIES.filter(c=>c.region===region);
+  if(!members.length) return 0;
+  const avg = members.reduce((s,c)=>s+c.rain24h,0)/members.length;
+  return Math.round(clamp(avg/2.2, 0, 100));
+}
+function renderRegionRadar(){
+  const values = REGIONS.map(regionIndex);
+  const ctx = document.getElementById('radarCanvas');
+  if(!radarChart){
+    radarChart = new Chart(ctx, {
+      type:'radar',
+      data:{
+        labels: REGIONS,
+        datasets:[{
+          data: values,
+          backgroundColor:'rgba(212,175,55,0.18)',
+          borderColor:'#D4AF37',
+          pointBackgroundColor:'#D4AF37',
+          borderWidth:2,
+        }]
+      },
+      options:{
+        responsive:false,
+        plugins:{legend:{display:false}},
+        scales:{r:{
+          min:0, max:100,
+          angleLines:{color:'rgba(212,175,55,0.12)'},
+          grid:{color:'rgba(212,175,55,0.12)'},
+          pointLabels:{color:'rgba(224,216,200,0.75)',font:{size:11}},
+          ticks:{display:false, backdropColor:'transparent'}
+        }}
+      }
+    });
+  } else {
+    radarChart.data.datasets[0].data = values;
+    radarChart.update();
+  }
+  const sorted = REGIONS.map((r,i)=>({name:r, val:values[i]})).sort((a,b)=>b.val-a.val);
+  const legend = document.getElementById('radarLegendList');
+  legend.innerHTML = sorted.map((r,i)=>`
+    <div class="legend-item">
+      <div class="legend-rank">${i+1}</div>
+      <div class="legend-bar-wrap">
+        <div class="legend-name">${r.name}</div>
+        <div class="legend-bar"><div class="legend-bar-fill" style="width:${r.val}%"></div></div>
+      </div>
+      <div class="legend-val">${r.val}</div>
+    </div>`).join('');
+}
+
+/* ══════════ 8. DASHBOARD / HERO STATS ══════════ */
+function updateDashboard(){
+  const avg = COUNTIES.reduce((s,c)=>s+c.rain1h,0)/COUNTIES.length;
+  const maxC = [...COUNTIES].sort((a,b)=>b.rain1h-a.rain1h)[0];
+  const alertCount = COUNTIES.filter(c=>c.level!=='none').length;
+  document.getElementById('statAvgRain').textContent = avg.toFixed(1);
+  document.getElementById('statMaxRain').textContent = maxC.rain1h.toFixed(1);
+  document.getElementById('statMaxRainCounty').textContent = maxC.name + ' · ' + levelLabel(maxC.level);
+  document.getElementById('statAlertCount').textContent = alertCount;
+  document.getElementById('statSyncCount').textContent = syncCount;
+  document.getElementById('rpt1').textContent = COUNTIES.length;
+  document.getElementById('rpt2').textContent = avg.toFixed(1);
+  document.getElementById('rpt3').textContent = alertCount;
+  document.getElementById('rpt4').textContent = syncCount;
+}
+function animateCounter(id, target){
+  const el = document.getElementById(id);
+  let cur = 0; const step = Math.max(1, Math.ceil(target/30));
+  const t = setInterval(()=>{
+    cur += step;
+    if(cur>=target){cur=target; clearInterval(t);}
+    el.textContent = cur;
+  }, 30);
+}
+
+/* ══════════ 9. ENGINE CYCLE ══════════ */
+function updateCountdownUI(val){
+  const arc = document.getElementById('engineCountdownArc');
+  const num = document.getElementById('engineCountdownNum');
+  const circumference = 94.25;
+  arc.style.strokeDashoffset = circumference * (1 - val / SYNC_INTERVAL);
+  num.textContent = val;
+}
+async function runSyncCycle(){
+  document.getElementById('engineStatusText').textContent = '正在同步雨量資料…';
+  const isLive = await fetchRealRainfall();
+  if(!isLive) simulateAllCounties();
+  await refreshDisasterFeed();
+
+  updateMapVisuals();
+  renderRankingChart();
+  renderRegionRadar();
+  syncCount++;
+  updateDashboard();
+
+  const modeBadge = document.getElementById('modeBadge');
+  const modeBadgeText = document.getElementById('modeBadgeText');
+  if(isLive){
+    modeBadge.className = 'mode-badge live';
+    modeBadgeText.textContent = '即時模式 LIVE · CWA OPEN DATA';
+  } else {
+    modeBadge.className = 'mode-badge sim';
+    modeBadgeText.textContent = '本地模擬引擎 SIMULATION';
+  }
+  document.getElementById('lastSyncTime').textContent = nowStr();
+  document.getElementById('syncCountText').textContent = syncCount;
+  document.getElementById('engineStatusText').textContent = `第 ${syncCount} 次同步完成 · 全台 ${COUNTIES.length} 縣市監測中`;
+}
+function startEngine(){
+  engineTick = SYNC_INTERVAL;
+  clearInterval(engineTimer);
+  engineTimer = setInterval(()=>{
+    if(enginePaused) return;
+    engineTick--;
+    updateCountdownUI(engineTick);
+    if(engineTick<=0){
+      engineTick = SYNC_INTERVAL;
+      runSyncCycle();
+    }
+  }, 1000);
+}
+function toggleEnginePause(){
+  enginePaused = !enginePaused;
+  const btn = document.getElementById('pauseEngineBtn');
+  btn.textContent = enginePaused ? '繼續同步' : '暫停同步';
+  btn.classList.toggle('paused', enginePaused);
+  showToast(enginePaused ? '同步已暫停' : '同步已繼續');
+}
+
+/* ══════════ 10. SCROLL / REVEAL ══════════ */
+window.addEventListener('scroll', ()=>{
+  const h = document.documentElement;
+  const pct = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+  document.getElementById('scrollLine').style.width = pct + '%';
+});
+const revealObserver = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+}, {threshold:0.12});
+document.querySelectorAll('.reveal').forEach(el=>revealObserver.observe(el));
+
+/* ══════════ 11. EXPORT ══════════ */
+async function exportFullPDF(){
+  showToast('正在生成戰情報告…');
+  try{
+    const {jsPDF} = window.jspdf, doc = new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const W=210,H=297,GOLD=[212,175,55],NAVY=[10,25,47],WHITE=[240,234,214],DIM=[155,145,125],ORANGE=[255,160,64],RED=[255,76,76];
+    doc.setFillColor(...NAVY); doc.rect(0,0,W,H,'F'); doc.setFillColor(...GOLD); doc.rect(0,0,W,3,'F');
+    for(let x=10;x<W;x+=12) for(let y=8;y<H;y+=12){ doc.setFillColor(22,45,75); doc.circle(x,y,0.3,'F'); }
+    doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(...GOLD);
+    doc.text('THE KING TSENG AI', 20, 20);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...DIM);
+    doc.text('RAINFALL & DISASTER INTELLIGENCE REPORT', 20, 26);
+    doc.setFontSize(7.5); doc.setTextColor(...GOLD);
+    doc.text(new Date().toLocaleString('zh-TW'), W-20, 20, {align:'right'});
+    doc.setDrawColor(...GOLD); doc.setLineWidth(0.3); doc.line(20,30,W-20,30);
+
+    const avg = COUNTIES.reduce((s,c)=>s+c.rain1h,0)/COUNTIES.length;
+    const alertCount = COUNTIES.filter(c=>c.level!=='none').length;
+    const kpis = [
+      {label:'監測縣市', value:String(COUNTIES.length)},
+      {label:'平均雨量 mm/h', value:avg.toFixed(1)},
+      {label:'警戒縣市', value:String(alertCount)},
+      {label:'同步次數', value:String(syncCount)},
+    ];
+    const kW = (W-40)/4;
+    kpis.forEach((k,i)=>{
+      const x = 20 + i*kW;
+      doc.setFillColor(13,34,64); doc.rect(x,34,kW-2,20,'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(...GOLD);
+      doc.text(k.value, x+kW/2-1, 46, {align:'center'});
+      doc.setFont('helvetica','normal'); doc.setFontSize(6.5); doc.setTextColor(...DIM);
+      doc.text(k.label, x+kW/2-1, 52, {align:'center'});
+    });
+
+    doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(...GOLD);
+    doc.text('全台雨量排行 TOP 10', 20, 64); doc.setLineWidth(0.2); doc.line(20,66,190,66);
+    const sorted = [...COUNTIES].sort((a,b)=>b.rain1h-a.rain1h).slice(0,10);
+    let ly = 73;
+    sorted.forEach((c,i)=>{
+      const col = c.level==='torrential'?RED:c.level==='heavy'?ORANGE:GOLD;
+      doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...DIM);
+      doc.text(String(i+1).padStart(2,'0'), 22, ly);
+      doc.setTextColor(...WHITE); doc.text(c.name, 30, ly);
+      doc.setTextColor(...DIM); doc.text(c.region, 70, ly);
+      doc.setFillColor(18,42,76); doc.rect(95, ly-3, 60, 2.5, 'F');
+      doc.setFillColor(...col); doc.rect(95, ly-3, clamp(c.rain1h/60,0,1)*60, 2.5, 'F');
+      doc.setTextColor(...col); doc.setFont('helvetica','bold');
+      doc.text(c.rain1h.toFixed(1)+' mm', 160, ly);
+      ly += 7.2;
+    });
+
+    doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(...GOLD);
+    doc.text('最新災情快訊', 20, 168); doc.setLineWidth(0.2); doc.line(20,170,190,170);
+    let ny = 177;
+    feedItems.slice(0,5).forEach(it=>{
+      doc.setFillColor(13,34,64); doc.rect(20, ny-4, W-40, 14, 'F');
+      doc.setFontSize(6.5); doc.setFont('helvetica','bold'); doc.setTextColor(...GOLD);
+      doc.text(`[${it.cat}]`, 23, ny+1);
+      doc.setFont('helvetica','normal'); doc.setTextColor(...WHITE);
+      const t = it.title.length>42 ? it.title.substring(0,42)+'…' : it.title;
+      doc.text(t, 23, ny+6.5);
+      doc.setTextColor(...DIM); doc.text(it.time, W-30, ny+6.5);
+      ny += 17;
+    });
+
+    doc.setFillColor(5,14,28); doc.rect(0,H-20,W,20,'F'); doc.setDrawColor(...GOLD); doc.setLineWidth(0.3); doc.line(0,H-20,W,H-20);
+    doc.setFont('helvetica','normal'); doc.setFontSize(6); doc.setTextColor(...DIM);
+    doc.text('資料僅供參考整理，非正式災防依據，緊急狀況請以中央氣象署 / 經濟部水利署正式發布為準。', W/2, H-12, {align:'center'});
+    doc.setTextColor(...GOLD);
+    doc.text('THE KING TSENG AI · 朕的雨量數據分析雲端系統', W/2, H-6, {align:'center'});
+    doc.save(`KING_TSENG_AI_Rainfall_Report_${new Date().toISOString().slice(0,10)}.pdf`);
+    showToast('PDF 報告匯出成功 ✓');
+  }catch(e){ console.error(e); showToast('匯出失敗，請再試一次'); }
+}
+function exportJSON(){
+  const data = {reportTime:new Date().toISOString(), syncCount, counties:COUNTIES, feed:feedItems.slice(0,10)};
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'KING_TSENG_AI_rainfall_data.json'; a.click();
+  showToast('JSON 資料匯出成功 ✓');
+}
+function shareReport(){
+  if(navigator.share) navigator.share({title:'朕的雨量數據分析雲端系統', url:window.location.href});
+  else { navigator.clipboard.writeText(window.location.href); showToast('連結已複製到剪貼簿 ✓'); }
+}
+
+/* ══════════ 12. INIT ══════════ */
+buildTaiwanMap();
+seedAllCounties();
+updateMapVisuals();
+renderRankingChart();
+renderRegionRadar();
+updateDashboard();
+animateCounter('cnt1', COUNTIES.length);
+animateCounter('cnt2', REGIONS.length);
+refreshDisasterFeed();
+updateCountdownUI(SYNC_INTERVAL);
+setTimeout(()=>{
+  document.getElementById('engineStatusText').textContent = '同步引擎啟動中…';
+  runSyncCycle();
+  startEngine();
+}, 1200);
+</script>
+</body>
+</html>
